@@ -323,12 +323,27 @@ SELECT FN_MOST_BORROWED_BOOK() AS MostBorrowedBook FROM DUAL;
 -- Explicit UPDATE test for the logging trigger. The value remains unchanged,
 -- but the UPDATE event must still be recorded.
 UPDATE LOANS SET Fine = Fine WHERE LoanID = 101;
+
+-- Explicit INSERT followed by UPDATE so both trigger events are demonstrated
+-- by this script, independently of the later USER2 tests.
+INSERT INTO LOANS (LoanID, BookID, MemberID, LoanDate, ReturnDate, Fine)
+VALUES (SEQ_LOANS.NEXTVAL, 10, 8, SYSDATE, NULL, 0);
+
+UPDATE LOANS
+SET Fine = Fine + 1
+WHERE LoanID = SEQ_LOANS.CURRVAL;
+
 COMMIT;
 
 SELECT COUNT(*) AS BooksCount FROM BOOKS;
 SELECT COUNT(*) AS MembersCount FROM MEMBERS;
 SELECT COUNT(*) AS LoansCount FROM LOANS;
 SELECT * FROM LOANS_LOG ORDER BY LogID;
+
+SELECT LoanID, ActionType, ActionTime
+FROM LOANS_LOG
+WHERE LoanID = SEQ_LOANS.CURRVAL
+ORDER BY LogID;
 
 PROMPT =====================================================
 PROMPT 12. VERIFY COMPILED OBJECTS AND CONSTRAINTS

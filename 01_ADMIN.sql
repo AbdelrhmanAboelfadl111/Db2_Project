@@ -14,6 +14,10 @@ CREATE USER MANAGER_USER IDENTIFIED BY "Oracle123"
 
 GRANT CREATE SESSION, CREATE USER, ALTER USER, GRANT ANY PRIVILEGE TO MANAGER_ROLE;
 
+-- Demonstrate ADMIN OPTION on a system privilege. MANAGER_USER can grant
+-- CREATE TABLE to another account because the role carries this option.
+GRANT CREATE TABLE TO MANAGER_ROLE WITH ADMIN OPTION;
+
 -- Access to session diagnostics for the blocking demonstration.
 GRANT SELECT ON SYS.V_$SESSION TO MANAGER_ROLE;
 
