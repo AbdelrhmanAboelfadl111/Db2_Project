@@ -204,6 +204,54 @@ EXCEPTION
 END;
 /
 
+
+PROMPT === TEST 1: SUCCESSFUL LOAN ===
+
+BEGIN
+    REGISTER_LOAN(4, 2);
+    COMMIT;
+    DBMS_OUTPUT.PUT_LINE('SUCCESS: Loan registered successfully.');
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        DBMS_OUTPUT.PUT_LINE('FAILED: ' || SQLERRM);
+END;
+/
+
+PROMPT === TEST 2: BOOK DOES NOT EXIST ===
+
+BEGIN
+    REGISTER_LOAN(999, 1);
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('EXPECTED ERROR: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+PROMPT === TEST 3: NO AVAILABLE COPIES ===
+
+BEGIN
+    REGISTER_LOAN(5, 2);
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('EXPECTED ERROR: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+PROMPT === TEST 4: DUPLICATE ACTIVE LOAN ===
+
+BEGIN
+    REGISTER_LOAN(3, 2);
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('EXPECTED ERROR: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+
 PROMPT =====================================================
 PROMPT 6. CURSOR REPORT
 PROMPT =====================================================
@@ -325,38 +373,59 @@ SELECT FN_AVERAGE_FINE_BY_CATEGORY('Technology') AS AverageFine FROM DUAL;
 SELECT FN_TOTAL_FINES_BY_MEMBER(1) AS MemberTotalFines FROM DUAL;
 SELECT FN_MOST_BORROWED_BOOK() AS MostBorrowedBook FROM DUAL;
 
--- Explicit UPDATE test for the logging trigger. The value remains unchanged,
--- but the UPDATE event must still be recorded.
-UPDATE LOANS SET Fine = Fine WHERE LoanID = 101;
 
--- Explicit INSERT followed by UPDATE so both trigger events are demonstrated
--- by this script. A sequence cannot be used in a WHERE clause (ORA-02287),
--- so the new LoanID is kept in a bind variable.
+PROMPT === TEST TRIGGER: INSERT AND UPDATE ===
+
+
+PROMPT === TEST TRIGGER: INSERT AND UPDATE ===
+
 VARIABLE v_new_loan NUMBER
+
 BEGIN
     :v_new_loan := SEQ_LOANS.NEXTVAL;
 END;
 /
 
-INSERT INTO LOANS (LoanID, BookID, MemberID, LoanDate, ReturnDate, Fine)
-VALUES (:v_new_loan, 10, 8, SYSDATE, NULL, 0);
+PRINT v_new_loan;
 
+-- Test INSERT
+INSERT INTO LOANS (
+    LoanID, BookID, MemberID, LoanDate, ReturnDate, Fine
+)
+VALUES (
+    :v_new_loan, 10, 8, SYSDATE, NULL, 0
+);
+
+-- Test UPDATE
 UPDATE LOANS
 SET Fine = Fine + 1
 WHERE LoanID = :v_new_loan;
 
 COMMIT;
 
-SELECT COUNT(*) AS BooksCount FROM BOOKS;
-SELECT COUNT(*) AS MembersCount FROM MEMBERS;
-SELECT COUNT(*) AS LoansCount FROM LOANS;
-SELECT * FROM LOANS_LOG ORDER BY LogID;
+PROMPT === VERIFY INSERT AND UPDATE LOGS ===
 
--- Expected: one INSERT row and one UPDATE row for the new loan.
 SELECT LoanID, ActionType, ActionTime
 FROM LOANS_LOG
 WHERE LoanID = :v_new_loan
 ORDER BY LogID;
+
+PROMPT === ALL LOG RECORDS ===
+
+SELECT * FROM LOANS_LOG ORDER BY LogID;
+
+PROMPT === TRIGGER STATUS ===
+
+SELECT TRIGGER_NAME, STATUS, TRIGGERING_EVENT
+FROM USER_TRIGGERS
+WHERE TRIGGER_NAME = 'TRG_LOANS_LOG';
+
+PROMPT === TRIGGER ERRORS ===
+
+SELECT NAME, TYPE, LINE, POSITION, TEXT
+FROM USER_ERRORS
+WHERE NAME = 'TRG_LOANS_LOG';
+
 
 PROMPT =====================================================
 PROMPT 12. VERIFY COMPILED OBJECTS AND CONSTRAINTS
@@ -376,4 +445,6 @@ SELECT * FROM USER_ERRORS ORDER BY NAME, SEQUENCE;
 
 COMMIT;
 
-PROMPT === USER1 schema build completed. Run 04_USER2.sql as USER2. ===
+PROMPT === USER1 schema build completed. Run 04_USER2.sql as USER2. ==
+
+SELECT * FROM BOOKS;

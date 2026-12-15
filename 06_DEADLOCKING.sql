@@ -19,6 +19,7 @@ SET Price = Price + 1
 WHERE BookID = 1;
 
 -- PHASE 4, SESSION 2 (USER2): request the row held by SESSION 1.
+
 -- Oracle detects the cycle and one statement should fail with ORA-00060.
 UPDATE USER1.LOANS
 SET Fine = Fine + 1

@@ -8,11 +8,15 @@ SET SERVEROUTPUT ON
 PROMPT === 1. Confirm container (must be a PDB, NOT CDB$ROOT) ===
 SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME FROM DUAL;
 
+
+
+
 PROMPT === 2. List permanent tablespaces (pick one for APP_TABLESPACE) ===
 SELECT TABLESPACE_NAME, STATUS, CONTENTS
 FROM DBA_TABLESPACES
 WHERE CONTENTS = 'PERMANENT'
 ORDER BY TABLESPACE_NAME;
+
 
 -- Set this to a real permanent tablespace returned above.
 -- USERS is common but is NOT assumed by this project.
@@ -44,6 +48,11 @@ GRANT SELECT ON SYS.V_$SESSION TO MANAGER_ROLE;
 GRANT SELECT_CATALOG_ROLE TO MANAGER_ROLE;
 
 GRANT MANAGER_ROLE TO MANAGER_USER;
+
+
+
+
+
 
 PROMPT === 4. Verify created account and role grants ===
 SELECT USERNAME, ACCOUNT_STATUS, DEFAULT_TABLESPACE
