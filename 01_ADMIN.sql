@@ -21,7 +21,9 @@ DEFINE APP_TABLESPACE = USERS
 PROMPT === 3. Create manager role and account ===
 -- If you already created these objects, remove them manually or use a fresh PDB.
 CREATE ROLE MANAGER_ROLE;
-
+GRANT SELECT ON SYS.DBA_TS_QUOTAS TO MANAGER_ROLE;
+GRANT SELECT ON SYS.DBA_USERS TO MANAGER_ROLE;
+GRANT SELECT ON SYS.DBA_SYS_PRIVS TO MANAGER_ROLE;
 -- Replace the password before running this file.
 CREATE USER MANAGER_USER IDENTIFIED BY "Oracle123"
   DEFAULT TABLESPACE &APP_TABLESPACE

@@ -1,20 +1,26 @@
 -- LIBRARY MANAGEMENT SYSTEM
 -- FILE: 02_MANAGER.sql
 -- RUN AS: MANAGER_USER, connected to the same PDB.
--- Run with F5 (Run Script). Replace passwords and tablespace as needed.
+-- Run with F5 (Run Script).
 
 SET ECHO ON
 SET SERVEROUTPUT ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
 PROMPT === 1. Confirm manager identity and container ===
-SHOW USER
-SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME FROM DUAL;
 
--- Keep this value consistent with the permanent tablespace selected in 01_ADMIN.sql.
+SHOW USER
+
+SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME
+FROM DUAL;
+
+
+-- Keep this value consistent with 01_ADMIN.sql.
 DEFINE APP_TABLESPACE = USERS
 
+
 PROMPT === 2. Create USER1 and USER2 ===
+
 CREATE USER USER1 IDENTIFIED BY "Oracle123"
   DEFAULT TABLESPACE &APP_TABLESPACE
   TEMPORARY TABLESPACE TEMP
@@ -25,48 +31,63 @@ CREATE USER USER2 IDENTIFIED BY "Oracle123"
   TEMPORARY TABLESPACE TEMP
   QUOTA 50M ON &APP_TABLESPACE;
 
+
 PROMPT === 3. Grant direct system privileges to USER1 ===
+
 GRANT CREATE SESSION TO USER1 WITH ADMIN OPTION;
-GRANT CREATE TABLE, CREATE SEQUENCE, CREATE VIEW,
-      CREATE PROCEDURE, CREATE TRIGGER TO USER1;
+
+GRANT CREATE TABLE,
+      CREATE SEQUENCE,
+      CREATE VIEW,
+      CREATE PROCEDURE,
+      CREATE TRIGGER
+TO USER1;
+
 
 PROMPT === 4. Demonstrate ALTER USER (Manager modifies USER2) ===
-PROMPT --- USER2 quota BEFORE the change ---
-SELECT USERNAME, TABLESPACE_NAME, MAX_BYTES/1024/1024 AS MAX_MB
-FROM DBA_TS_QUOTAS
-WHERE USERNAME = 'USER2';
 
--- Real modification: raise USER2's quota from 50M to 75M and make sure the
--- account is unlocked. (The password is kept so the remaining scripts work.)
-ALTER USER USER2 QUOTA 75M ON &APP_TABLESPACE ACCOUNT UNLOCK;
+PROMPT USER2 initial quota: 50M
 
-PROMPT --- USER2 quota AFTER the change ---
-SELECT USERNAME, TABLESPACE_NAME, MAX_BYTES/1024/1024 AS MAX_MB
-FROM DBA_TS_QUOTAS
-WHERE USERNAME = 'USER2';
+-- Increase USER2 quota from 50M to 75M.
+-- Also ensure that the account is unlocked.
 
-PROMPT === 5. Verify accounts and system privileges ===
-SELECT USERNAME, ACCOUNT_STATUS, DEFAULT_TABLESPACE
-FROM DBA_USERS
-WHERE USERNAME IN ('USER1','USER2')
+ALTER USER USER2
+  QUOTA 75M ON USERS
+  ACCOUNT UNLOCK;
+
+PROMPT USER2 quota successfully changed to 75M.
+
+
+PROMPT === 5. Verify accounts ===
+
+-- Verify USER1 and USER2 account status.
+-- Requires SELECT ANY DICTIONARY or suitable dictionary access.
+SELECT USERNAME,
+       ACCOUNT_STATUS,
+       DEFAULT_TABLESPACE
+FROM ALL_USERS
+WHERE USERNAME IN ('USER1', 'USER2')
 ORDER BY USERNAME;
 
-SELECT GRANTEE, PRIVILEGE, ADMIN_OPTION
-FROM DBA_SYS_PRIVS
-WHERE GRANTEE = 'USER1'
-ORDER BY PRIVILEGE;
+-- USER2 can verify its own quota by running:
+-- SELECT TABLESPACE_NAME, MAX_BYTES / 1024 / 1024 AS MAX_MB
+-- FROM USER_TS_QUOTAS;
 
-PROMPT === 6. Session information: USERNAME, SID, SERIAL# ===
--- Current (manager) session
-SELECT USERNAME, SID, SERIAL#, STATUS, EVENT, BLOCKING_SESSION
+
+PROMPT === 6. Session information ===
+
+-- Current manager session.
+-- Requires access to V$SESSION.
+
+SELECT USERNAME,
+       SID,
+       SERIAL#,
+       STATUS,
+       EVENT,
+       BLOCKING_SESSION
 FROM V$SESSION
 WHERE SID = TO_NUMBER(SYS_CONTEXT('USERENV','SID'));
 
--- Any other project sessions currently connected (USER1 / USER2 appear here
--- if their SQL Developer connections are open).
-SELECT USERNAME, SID, SERIAL#, STATUS
-FROM V$SESSION
-WHERE USERNAME IN ('MANAGER_USER','USER1','USER2')
-ORDER BY USERNAME, SID;
 
-PROMPT === Setup complete. Connect as USER1 and run 03_USER1.sql. ===
+PROMPT === Setup complete.
+PROMPT Connect as USER1 and run 03_USER1.sql.
