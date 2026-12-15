@@ -262,10 +262,15 @@ PROMPT =====================================================
 
 CREATE OR REPLACE VIEW V_LOANS_DETAILS AS
 SELECT l.LoanID,
+       b.BookID,
        b.Title AS BookTitle,
        b.Category,
+       m.MemberID,
        m.Name AS MemberName,
-       m.Phone
+       m.Phone,
+       l.LoanDate,
+       l.ReturnDate,
+       l.Fine
 FROM LOANS l
 JOIN BOOKS b ON b.BookID = l.BookID
 JOIN MEMBERS m ON m.MemberID = l.MemberID;
@@ -325,13 +330,20 @@ SELECT FN_MOST_BORROWED_BOOK() AS MostBorrowedBook FROM DUAL;
 UPDATE LOANS SET Fine = Fine WHERE LoanID = 101;
 
 -- Explicit INSERT followed by UPDATE so both trigger events are demonstrated
--- by this script, independently of the later USER2 tests.
+-- by this script. A sequence cannot be used in a WHERE clause (ORA-02287),
+-- so the new LoanID is kept in a bind variable.
+VARIABLE v_new_loan NUMBER
+BEGIN
+    :v_new_loan := SEQ_LOANS.NEXTVAL;
+END;
+/
+
 INSERT INTO LOANS (LoanID, BookID, MemberID, LoanDate, ReturnDate, Fine)
-VALUES (SEQ_LOANS.NEXTVAL, 10, 8, SYSDATE, NULL, 0);
+VALUES (:v_new_loan, 10, 8, SYSDATE, NULL, 0);
 
 UPDATE LOANS
 SET Fine = Fine + 1
-WHERE LoanID = SEQ_LOANS.CURRVAL;
+WHERE LoanID = :v_new_loan;
 
 COMMIT;
 
@@ -340,9 +352,10 @@ SELECT COUNT(*) AS MembersCount FROM MEMBERS;
 SELECT COUNT(*) AS LoansCount FROM LOANS;
 SELECT * FROM LOANS_LOG ORDER BY LogID;
 
+-- Expected: one INSERT row and one UPDATE row for the new loan.
 SELECT LoanID, ActionType, ActionTime
 FROM LOANS_LOG
-WHERE LoanID = SEQ_LOANS.CURRVAL
+WHERE LoanID = :v_new_loan
 ORDER BY LogID;
 
 PROMPT =====================================================

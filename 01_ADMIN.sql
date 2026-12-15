@@ -1,3 +1,19 @@
+-- LIBRARY MANAGEMENT SYSTEM
+-- FILE: 01_ADMIN.sql
+-- RUN AS: SYS / SYSTEM (or any DBA account) connected to the target PDB.
+
+SET ECHO ON
+SET SERVEROUTPUT ON
+
+PROMPT === 1. Confirm container (must be a PDB, NOT CDB$ROOT) ===
+SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME FROM DUAL;
+
+PROMPT === 2. List permanent tablespaces (pick one for APP_TABLESPACE) ===
+SELECT TABLESPACE_NAME, STATUS, CONTENTS
+FROM DBA_TABLESPACES
+WHERE CONTENTS = 'PERMANENT'
+ORDER BY TABLESPACE_NAME;
+
 -- Set this to a real permanent tablespace returned above.
 -- USERS is common but is NOT assumed by this project.
 DEFINE APP_TABLESPACE = USERS
@@ -20,6 +36,10 @@ GRANT CREATE TABLE TO MANAGER_ROLE WITH ADMIN OPTION;
 
 -- Access to session diagnostics for the blocking demonstration.
 GRANT SELECT ON SYS.V_$SESSION TO MANAGER_ROLE;
+
+-- Data-dictionary access so MANAGER_USER can verify users, quotas and
+-- privileges (DBA_USERS, DBA_SYS_PRIVS, DBA_TS_QUOTAS, ...) in 02_MANAGER.sql.
+GRANT SELECT_CATALOG_ROLE TO MANAGER_ROLE;
 
 GRANT MANAGER_ROLE TO MANAGER_USER;
 

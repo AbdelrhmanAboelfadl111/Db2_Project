@@ -11,7 +11,7 @@ PROMPT === 1. Confirm manager identity and container ===
 SHOW USER
 SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME FROM DUAL;
 
--- Keep this value consistent with the permanent tablespace selected in 01_DBA.sql.
+-- Keep this value consistent with the permanent tablespace selected in 01_ADMIN.sql.
 DEFINE APP_TABLESPACE = USERS
 
 PROMPT === 2. Create USER1 and USER2 ===
@@ -30,9 +30,20 @@ GRANT CREATE SESSION TO USER1 WITH ADMIN OPTION;
 GRANT CREATE TABLE, CREATE SEQUENCE, CREATE VIEW,
       CREATE PROCEDURE, CREATE TRIGGER TO USER1;
 
-PROMPT === 4. Demonstrate ALTER USER ===
--- This is a safe demonstration: set a known temporary password and unlock the account.
-ALTER USER USER2 IDENTIFIED BY "Oracle123" ACCOUNT UNLOCK;
+PROMPT === 4. Demonstrate ALTER USER (Manager modifies USER2) ===
+PROMPT --- USER2 quota BEFORE the change ---
+SELECT USERNAME, TABLESPACE_NAME, MAX_BYTES/1024/1024 AS MAX_MB
+FROM DBA_TS_QUOTAS
+WHERE USERNAME = 'USER2';
+
+-- Real modification: raise USER2's quota from 50M to 75M and make sure the
+-- account is unlocked. (The password is kept so the remaining scripts work.)
+ALTER USER USER2 QUOTA 75M ON &APP_TABLESPACE ACCOUNT UNLOCK;
+
+PROMPT --- USER2 quota AFTER the change ---
+SELECT USERNAME, TABLESPACE_NAME, MAX_BYTES/1024/1024 AS MAX_MB
+FROM DBA_TS_QUOTAS
+WHERE USERNAME = 'USER2';
 
 PROMPT === 5. Verify accounts and system privileges ===
 SELECT USERNAME, ACCOUNT_STATUS, DEFAULT_TABLESPACE
@@ -45,9 +56,17 @@ FROM DBA_SYS_PRIVS
 WHERE GRANTEE = 'USER1'
 ORDER BY PRIVILEGE;
 
-PROMPT === 6. Demonstrate current manager session ===
+PROMPT === 6. Session information: USERNAME, SID, SERIAL# ===
+-- Current (manager) session
 SELECT USERNAME, SID, SERIAL#, STATUS, EVENT, BLOCKING_SESSION
 FROM V$SESSION
 WHERE SID = TO_NUMBER(SYS_CONTEXT('USERENV','SID'));
+
+-- Any other project sessions currently connected (USER1 / USER2 appear here
+-- if their SQL Developer connections are open).
+SELECT USERNAME, SID, SERIAL#, STATUS
+FROM V$SESSION
+WHERE USERNAME IN ('MANAGER_USER','USER1','USER2')
+ORDER BY USERNAME, SID;
 
 PROMPT === Setup complete. Connect as USER1 and run 03_USER1.sql. ===

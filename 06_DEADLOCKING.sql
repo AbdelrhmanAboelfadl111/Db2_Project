@@ -27,3 +27,8 @@ WHERE LoanID = 101;
 -- After ORA-00060, roll back SESSION 2 to release its remaining lock.
 -- SESSION 1's waiting UPDATE can then finish; roll back SESSION 1 as well.
 -- Both rollback commands are issued in their respective connections.
+
+-- SESSION 2 (USER2):
+ROLLBACK;
+-- SESSION 1 (USER1), after its waiting UPDATE finishes:
+ROLLBACK;
