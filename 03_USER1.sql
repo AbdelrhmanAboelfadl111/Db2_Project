@@ -18,6 +18,7 @@ CREATE SEQUENCE SEQ_LOANS_LOG START WITH 1 INCREMENT BY 1 NOCACHE;
 
 -- =====================================================
 -- 2. TABLES AND CONSTRAINTS
+--Tables, Constraints & Data
 -- =====================================================
 
 CREATE TABLE BOOKS (
@@ -115,6 +116,7 @@ COMMIT;
 
 -- =====================================================
 --4. THREE REQUIRED FUNCTIONS
+--Functions 
 -- =====================================================
 
 CREATE OR REPLACE FUNCTION FN_AVERAGE_FINE_BY_CATEGORY(p_category IN VARCHAR2)
@@ -171,8 +173,11 @@ END;
 
 
 
+
+
 -- =====================================================
 -- 5. REGISTER_LOAN PROCEDURE
+--Stored Procedure 
 -- =====================================================
 
 CREATE OR REPLACE PROCEDURE REGISTER_LOAN(
@@ -284,6 +289,7 @@ END;
 
 -- =====================================================
 -- 6. CURSOR REPORT
+--Report Block
 -- =====================================================
 
 DECLARE
@@ -331,6 +337,7 @@ END;
 
 -- =====================================================
 -- 7. ADDITIONAL QUERY
+--Additional SQL Query
 -- =====================================================
 
 SELECT m.MemberID, m.Name,
@@ -400,6 +407,8 @@ BEGIN
         VALUES (SEQ_LOANS_LOG.NEXTVAL, :NEW.LoanID, 'UPDATE', SYSTIMESTAMP);
     END IF;
 END;
+
+
 /
 
 

@@ -52,6 +52,7 @@ TO USER1;
 
 -- 4. Demonstrate ALTER USER (Manager modifies USER2)
 -- Increase USER2 quota from 50M to 75M.
+----ALTER USER + Session Info
 
 ALTER USER USER2
   QUOTA 75M ON USERS
@@ -77,6 +78,7 @@ ORDER BY USERNAME;
 
 -- 6. Session information 
 -- Current manager session.
+--ALTER USER + Session Info
 
 SELECT USERNAME,
        SID,
