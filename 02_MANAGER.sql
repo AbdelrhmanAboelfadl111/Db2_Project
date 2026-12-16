@@ -1,25 +1,25 @@
--- LIBRARY MANAGEMENT SYSTEM
 -- FILE: 02_MANAGER.sql
--- RUN AS: MANAGER_USER, connected to the same PDB.
--- Run with F5 (Run Script).
+
 
 SET ECHO ON
 SET SERVEROUTPUT ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
-PROMPT === 1. Confirm manager identity and container ===
+
+
+-- 1. Confirm manager identity and container
 
 SHOW USER
 
 SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME
 FROM DUAL;
 
-
--- Keep this value consistent with 01_ADMIN.sql.
 DEFINE APP_TABLESPACE = USERS
 
 
-PROMPT === 2. Create USER1 and USER2 ===
+
+
+-- 2. Create USER1 and USER2
 
 CREATE USER USER1 IDENTIFIED BY "Oracle123"
   DEFAULT TABLESPACE &APP_TABLESPACE
@@ -32,7 +32,10 @@ CREATE USER USER2 IDENTIFIED BY "Oracle123"
   QUOTA 50M ON &APP_TABLESPACE;
 
 
-PROMPT === 3. Grant direct system privileges to USER1 ===
+
+
+
+-- 3. Grant direct system privileges to USER1
 
 GRANT CREATE SESSION TO USER1 WITH ADMIN OPTION;
 
@@ -44,40 +47,36 @@ GRANT CREATE TABLE,
 TO USER1;
 
 
-PROMPT === 4. Demonstrate ALTER USER (Manager modifies USER2) ===
 
-PROMPT USER2 initial quota: 50M
 
+
+-- 4. Demonstrate ALTER USER (Manager modifies USER2)
 -- Increase USER2 quota from 50M to 75M.
--- Also ensure that the account is unlocked.
 
 ALTER USER USER2
   QUOTA 75M ON USERS
   ACCOUNT UNLOCK;
 
-PROMPT USER2 quota successfully changed to 75M.
 
 
-PROMPT === 5. Verify accounts ===
 
--- Verify USER1 and USER2 account status.
--- Requires SELECT ANY DICTIONARY or suitable dictionary access.
+
+
+
+-- 5. Verify accounts ===
+-- Verify USER1 and USER2 existence.
 SELECT USERNAME,
-       ACCOUNT_STATUS,
-       DEFAULT_TABLESPACE
+       CREATED
 FROM ALL_USERS
 WHERE USERNAME IN ('USER1', 'USER2')
 ORDER BY USERNAME;
 
--- USER2 can verify its own quota by running:
--- SELECT TABLESPACE_NAME, MAX_BYTES / 1024 / 1024 AS MAX_MB
--- FROM USER_TS_QUOTAS;
 
 
-PROMPT === 6. Session information ===
 
+
+-- 6. Session information 
 -- Current manager session.
--- Requires access to V$SESSION.
 
 SELECT USERNAME,
        SID,
@@ -89,5 +88,3 @@ FROM V$SESSION
 WHERE SID = TO_NUMBER(SYS_CONTEXT('USERENV','SID'));
 
 
-PROMPT === Setup complete.
-PROMPT Connect as USER1 and run 03_USER1.sql.

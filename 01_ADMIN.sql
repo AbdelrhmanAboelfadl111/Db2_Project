@@ -1,34 +1,33 @@
--- LIBRARY MANAGEMENT SYSTEM
 -- FILE: 01_ADMIN.sql
--- RUN AS: SYS / SYSTEM (or any DBA account) connected to the target PDB.
 
 SET ECHO ON
 SET SERVEROUTPUT ON
 
-PROMPT === 1. Confirm container (must be a PDB, NOT CDB$ROOT) ===
+
+
+-- 1. Confirm container (must be a PDB, NOT CDB$ROOT) 
 SELECT SYS_CONTEXT('USERENV','CON_NAME') AS CONTAINER_NAME FROM DUAL;
 
 
 
 
-PROMPT === 2. List permanent tablespaces (pick one for APP_TABLESPACE) ===
+-- 2. List permanent tablespaces (pick one for APP_TABLESPACE)
 SELECT TABLESPACE_NAME, STATUS, CONTENTS
 FROM DBA_TABLESPACES
 WHERE CONTENTS = 'PERMANENT'
 ORDER BY TABLESPACE_NAME;
 
-
--- Set this to a real permanent tablespace returned above.
--- USERS is common but is NOT assumed by this project.
 DEFINE APP_TABLESPACE = USERS
 
-PROMPT === 3. Create manager role and account ===
--- If you already created these objects, remove them manually or use a fresh PDB.
+
+
+
+-- 3. Create manager role and account 
 CREATE ROLE MANAGER_ROLE;
 GRANT SELECT ON SYS.DBA_TS_QUOTAS TO MANAGER_ROLE;
 GRANT SELECT ON SYS.DBA_USERS TO MANAGER_ROLE;
-GRANT SELECT ON SYS.DBA_SYS_PRIVS TO MANAGER_ROLE;
--- Replace the password before running this file.
+    GRANT SELECT ON SYS.DBA_SYS_PRIVS TO MANAGER_ROLE;
+
 CREATE USER MANAGER_USER IDENTIFIED BY "Oracle123"
   DEFAULT TABLESPACE &APP_TABLESPACE
   TEMPORARY TABLESPACE TEMP
@@ -36,15 +35,10 @@ CREATE USER MANAGER_USER IDENTIFIED BY "Oracle123"
 
 GRANT CREATE SESSION, CREATE USER, ALTER USER, GRANT ANY PRIVILEGE TO MANAGER_ROLE;
 
--- Demonstrate ADMIN OPTION on a system privilege. MANAGER_USER can grant
--- CREATE TABLE to another account because the role carries this option.
 GRANT CREATE TABLE TO MANAGER_ROLE WITH ADMIN OPTION;
 
--- Access to session diagnostics for the blocking demonstration.
 GRANT SELECT ON SYS.V_$SESSION TO MANAGER_ROLE;
 
--- Data-dictionary access so MANAGER_USER can verify users, quotas and
--- privileges (DBA_USERS, DBA_SYS_PRIVS, DBA_TS_QUOTAS, ...) in 02_MANAGER.sql.
 GRANT SELECT_CATALOG_ROLE TO MANAGER_ROLE;
 
 GRANT MANAGER_ROLE TO MANAGER_USER;
@@ -52,9 +46,7 @@ GRANT MANAGER_ROLE TO MANAGER_USER;
 
 
 
-
-
-PROMPT === 4. Verify created account and role grants ===
+--4. Verify created account and role grants
 SELECT USERNAME, ACCOUNT_STATUS, DEFAULT_TABLESPACE
 FROM DBA_USERS
 WHERE USERNAME = 'MANAGER_USER';
@@ -74,4 +66,3 @@ WHERE GRANTEE = 'MANAGER_ROLE'
   AND OWNER = 'SYS'
   AND TABLE_NAME = 'V_$SESSION';
 
-PROMPT === DBA setup completed. Connect as MANAGER_USER next. ===

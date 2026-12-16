@@ -1,26 +1,24 @@
--- LIBRARY MANAGEMENT SYSTEM
--- FILE: 03_USER1.sql
--- RUN AS: USER1.
--- Run with F5 (Run Script). This file creates the schema, data, PL/SQL,
--- views, trigger, grants, and demonstration tests.
-
 SET ECHO ON
 SET SERVEROUTPUT ON
 SET DEFINE OFF
 WHENEVER SQLERROR CONTINUE
 
-PROMPT =====================================================
-PROMPT 1. SEQUENCES
-PROMPT =====================================================
-
+-- =====================================================
+-- 1. SEQUENCES
+-- =====================================================
 CREATE SEQUENCE SEQ_BOOKS START WITH 11 INCREMENT BY 1 NOCACHE;
 CREATE SEQUENCE SEQ_MEMBERS START WITH 9 INCREMENT BY 1 NOCACHE;
 CREATE SEQUENCE SEQ_LOANS START WITH 116 INCREMENT BY 1 NOCACHE;
 CREATE SEQUENCE SEQ_LOANS_LOG START WITH 1 INCREMENT BY 1 NOCACHE;
 
-PROMPT =====================================================
-PROMPT 2. TABLES AND CONSTRAINTS
-PROMPT =====================================================
+
+
+
+
+
+-- =====================================================
+-- 2. TABLES AND CONSTRAINTS
+-- =====================================================
 
 CREATE TABLE BOOKS (
     BookID          NUMBER(10) CONSTRAINT PK_BOOKS PRIMARY KEY,
@@ -60,9 +58,14 @@ CREATE TABLE LOANS_LOG (
     CONSTRAINT CK_LOANS_LOG_ACTION CHECK (ActionType IN ('INSERT','UPDATE'))
 );
 
-PROMPT =====================================================
-PROMPT 3. REFERENCE DATA
-PROMPT =====================================================
+
+
+
+
+
+-- =====================================================
+-- 3. REFERENCE DATA
+-- =====================================================
 
 INSERT INTO BOOKS VALUES (1,'Database Systems','Technology',550,3);
 INSERT INTO BOOKS VALUES (2,'Clean Code','Technology',420,2);
@@ -103,9 +106,16 @@ INSERT INTO LOANS VALUES (115,6,1,DATE '2026-11-12',NULL,0);
 
 COMMIT;
 
-PROMPT =====================================================
-PROMPT 4. THREE REQUIRED FUNCTIONS
-PROMPT =====================================================
+
+
+
+
+
+
+
+-- =====================================================
+--4. THREE REQUIRED FUNCTIONS
+-- =====================================================
 
 CREATE OR REPLACE FUNCTION FN_AVERAGE_FINE_BY_CATEGORY(p_category IN VARCHAR2)
 RETURN NUMBER
@@ -122,6 +132,7 @@ BEGIN
 END;
 /
 
+
 CREATE OR REPLACE FUNCTION FN_TOTAL_FINES_BY_MEMBER(p_member_id IN NUMBER)
 RETURN NUMBER
 IS
@@ -135,6 +146,7 @@ BEGIN
     RETURN v_total;
 END;
 /
+
 
 CREATE OR REPLACE FUNCTION FN_MOST_BORROWED_BOOK
 RETURN VARCHAR2
@@ -156,9 +168,12 @@ BEGIN
 END;
 /
 
-PROMPT =====================================================
-PROMPT 5. REGISTER_LOAN PROCEDURE
-PROMPT =====================================================
+
+
+
+-- =====================================================
+-- 5. REGISTER_LOAN PROCEDURE
+-- =====================================================
 
 CREATE OR REPLACE PROCEDURE REGISTER_LOAN(
     p_book_id   IN NUMBER,
@@ -205,7 +220,9 @@ END;
 /
 
 
-PROMPT === TEST 1: SUCCESSFUL LOAN ===
+
+
+-- === TEST 1: SUCCESSFUL LOAN 
 
 BEGIN
     REGISTER_LOAN(4, 2);
@@ -218,7 +235,9 @@ EXCEPTION
 END;
 /
 
-PROMPT === TEST 2: BOOK DOES NOT EXIST ===
+
+
+-- === TEST 2: BOOK DOES NOT EXIST
 
 BEGIN
     REGISTER_LOAN(999, 1);
@@ -229,7 +248,10 @@ EXCEPTION
 END;
 /
 
-PROMPT === TEST 3: NO AVAILABLE COPIES ===
+
+
+
+-- TEST 3: NO AVAILABLE COPIES 
 
 BEGIN
     REGISTER_LOAN(5, 2);
@@ -240,7 +262,10 @@ EXCEPTION
 END;
 /
 
-PROMPT === TEST 4: DUPLICATE ACTIVE LOAN ===
+
+
+
+--TEST 4: DUPLICATE ACTIVE LOAN ===
 
 BEGIN
     REGISTER_LOAN(3, 2);
@@ -252,9 +277,14 @@ END;
 /
 
 
-PROMPT =====================================================
-PROMPT 6. CURSOR REPORT
-PROMPT =====================================================
+
+
+
+
+
+-- =====================================================
+-- 6. CURSOR REPORT
+-- =====================================================
 
 DECLARE
     CURSOR c_loan_report IS
@@ -291,9 +321,17 @@ BEGIN
 END;
 /
 
-PROMPT =====================================================
-PROMPT 7. ADDITIONAL QUERY
-PROMPT =====================================================
+
+
+
+
+
+
+
+
+-- =====================================================
+-- 7. ADDITIONAL QUERY
+-- =====================================================
 
 SELECT m.MemberID, m.Name,
        COUNT(l.LoanID) AS TotalLoans,
@@ -304,9 +342,14 @@ GROUP BY m.MemberID, m.Name
 HAVING SUM(l.Fine) > 0
 ORDER BY TotalFines DESC;
 
-PROMPT =====================================================
-PROMPT 8. VIEWS
-PROMPT =====================================================
+
+
+
+
+
+-- =====================================================
+-- 8. VIEWS
+-- =====================================================
 
 CREATE OR REPLACE VIEW V_LOANS_DETAILS AS
 SELECT l.LoanID,
@@ -334,9 +377,16 @@ GROUP BY b.Category;
 SELECT * FROM V_LOANS_DETAILS ORDER BY LoanID;
 SELECT * FROM V_LOANS_SUMMARY ORDER BY Category;
 
-PROMPT =====================================================
-PROMPT 9. LOGGING TRIGGER
-PROMPT =====================================================
+
+
+
+
+
+
+
+-- =====================================================
+-- 9. LOGGING TRIGGER
+-- =====================================================
 
 CREATE OR REPLACE TRIGGER TRG_LOANS_LOG
 AFTER INSERT OR UPDATE ON LOANS
@@ -352,9 +402,15 @@ BEGIN
 END;
 /
 
-PROMPT =====================================================
-PROMPT 10. GRANT USER2 PRIVILEGES
-PROMPT =====================================================
+
+
+
+
+
+
+-- =====================================================
+-- 10. GRANT USER2 PRIVILEGES
+-- =====================================================
 
 GRANT CREATE SESSION TO USER2 WITH ADMIN OPTION;
 GRANT SELECT ON BOOKS TO USER2 WITH GRANT OPTION;
@@ -365,19 +421,24 @@ GRANT INSERT, UPDATE ON LOANS TO USER2;
 GRANT UPDATE ON BOOKS TO USER2;
 GRANT EXECUTE ON REGISTER_LOAN TO USER2;
 
-PROMPT =====================================================
-PROMPT 11. TEST FUNCTIONS AND OBJECTS
-PROMPT =====================================================
+
+
+
+
+
+
+
+-- =====================================================
+-- 11. TEST FUNCTIONS AND OBJECTS
+-- =====================================================
 
 SELECT FN_AVERAGE_FINE_BY_CATEGORY('Technology') AS AverageFine FROM DUAL;
 SELECT FN_TOTAL_FINES_BY_MEMBER(1) AS MemberTotalFines FROM DUAL;
 SELECT FN_MOST_BORROWED_BOOK() AS MostBorrowedBook FROM DUAL;
 
 
-PROMPT === TEST TRIGGER: INSERT AND UPDATE ===
 
-
-PROMPT === TEST TRIGGER: INSERT AND UPDATE ===
+-- TEST TRIGGER: INSERT AND UPDATE
 
 VARIABLE v_new_loan NUMBER
 
@@ -388,6 +449,10 @@ END;
 
 PRINT v_new_loan;
 
+
+
+
+
 -- Test INSERT
 INSERT INTO LOANS (
     LoanID, BookID, MemberID, LoanDate, ReturnDate, Fine
@@ -396,6 +461,10 @@ VALUES (
     :v_new_loan, 10, 8, SYSDATE, NULL, 0
 );
 
+
+
+
+
 -- Test UPDATE
 UPDATE LOANS
 SET Fine = Fine + 1
@@ -403,48 +472,62 @@ WHERE LoanID = :v_new_loan;
 
 COMMIT;
 
-PROMPT === VERIFY INSERT AND UPDATE LOGS ===
+
+
+
+-- VERIFY INSERT AND UPDATE LOGS
 
 SELECT LoanID, ActionType, ActionTime
 FROM LOANS_LOG
 WHERE LoanID = :v_new_loan
 ORDER BY LogID;
 
-PROMPT === ALL LOG RECORDS ===
+
+
+-- ALL LOG RECORDS 
 
 SELECT * FROM LOANS_LOG ORDER BY LogID;
 
-PROMPT === TRIGGER STATUS ===
+
+
+-- TRIGGER STATUS ===
 
 SELECT TRIGGER_NAME, STATUS, TRIGGERING_EVENT
 FROM USER_TRIGGERS
 WHERE TRIGGER_NAME = 'TRG_LOANS_LOG';
 
-PROMPT === TRIGGER ERRORS ===
+
+
+-- TRIGGER ERRORS ===
 
 SELECT NAME, TYPE, LINE, POSITION, TEXT
 FROM USER_ERRORS
 WHERE NAME = 'TRG_LOANS_LOG';
 
 
-PROMPT =====================================================
-PROMPT 12. VERIFY COMPILED OBJECTS AND CONSTRAINTS
-PROMPT =====================================================
+
+
+
+
+
+-- =====================================================
+-- 12. VERIFY COMPILED OBJECTS AND CONSTRAINTS
+-- =====================================================
 
 SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
 FROM USER_OBJECTS
 WHERE OBJECT_TYPE IN ('FUNCTION','PROCEDURE','TRIGGER','VIEW')
 ORDER BY OBJECT_TYPE, OBJECT_NAME;
 
+
 SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE, STATUS
 FROM USER_CONSTRAINTS
 WHERE TABLE_NAME IN ('BOOKS','MEMBERS','LOANS','LOANS_LOG')
 ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
 
+
 SELECT * FROM USER_ERRORS ORDER BY NAME, SEQUENCE;
 
 COMMIT;
 
-PROMPT === USER1 schema build completed. Run 04_USER2.sql as USER2. ==
 
-SELECT * FROM BOOKS;
